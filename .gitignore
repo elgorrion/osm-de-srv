@@ -1,0 +1,23 @@
+# Local environment overrides
+.env
+.env.*
+!.env.example
+
+# Local OSM extracts and diff files
+*.osm
+*.osm.pbf
+*.osm.bz2
+*.osc
+*.osc.gz
+
+# Local database, cache, and extract directories
+data/
+db/
+extracts/
+
+# Temporary and OS files
+*.tmp
+*.part
+*.log
+.DS_Store
+Thumbs.db

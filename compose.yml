@@ -1,0 +1,49 @@
+services:
+  overpass:
+    image: ${OVERPASS_IMAGE:-wiktorn/overpass-api:v0.7.62.11}
+    restart: unless-stopped
+    ports:
+      - "${OVERPASS_BIND_HOST:-127.0.0.1}:${OVERPASS_PORT:-8081}:80"
+    environment:
+      OVERPASS_MODE: ${OVERPASS_MODE:-init}
+      OVERPASS_META: ${OVERPASS_META:-yes}
+      OVERPASS_PLANET_URL: ${OVERPASS_PLANET_URL:-https://download.geofabrik.de/europe/germany-latest.osm.pbf}
+      OVERPASS_DIFF_URL: ${OVERPASS_DIFF_URL-https://download.geofabrik.de/europe/germany-updates/}
+      OVERPASS_PLANET_PREPROCESS: "${OVERPASS_PLANET_PREPROCESS-head -c 3 /db/planet.osm.bz2 | grep -qa '^BZh' || (mv /db/planet.osm.bz2 /db/planet.osm.pbf && osmium cat -o /db/planet.osm.bz2 /db/planet.osm.pbf && rm -f /db/planet.osm.pbf)}"
+      OVERPASS_COMPRESSION: ${OVERPASS_COMPRESSION:-gz}
+      OVERPASS_FLUSH_SIZE: ${OVERPASS_FLUSH_SIZE:-16}
+      OVERPASS_UPDATE_SLEEP: ${OVERPASS_UPDATE_SLEEP:-3600}
+      OVERPASS_USE_AREAS: ${OVERPASS_USE_AREAS:-true}
+      OVERPASS_RULES_LOAD: ${OVERPASS_RULES_LOAD:-10}
+      OVERPASS_STOP_AFTER_INIT: ${OVERPASS_STOP_AFTER_INIT:-false}
+      OVERPASS_ALLOW_DUPLICATE_QUERIES: ${OVERPASS_ALLOW_DUPLICATE_QUERIES:-yes}
+      OVERPASS_FASTCGI_PROCESSES: ${OVERPASS_FASTCGI_PROCESSES:-4}
+      OVERPASS_MAX_TIMEOUT: ${OVERPASS_MAX_TIMEOUT:-1000s}
+      OVERPASS_MAX_SIZE: ${OVERPASS_MAX_SIZE:-1M}
+      # Optional tuning overrides: omitted (null) unless set in .env or host env.
+      # Passing an empty OVERPASS_SOCKET_DIR="" breaks Overpass 0.7.62.11 CGI/dispatcher lookup.
+      OVERPASS_RATE_LIMIT:
+      OVERPASS_TIME:
+      OVERPASS_SPACE:
+      OVERPASS_SOCKET_DIR:
+      OVERPASS_HEALTHCHECK:
+      OVERPASS_DIFF_PREPROCESS:
+    volumes:
+      - overpass_db:/db
+    healthcheck:
+      # Remains starting/unhealthy during the initial multi-hour Germany import
+      # until /db/init_done is written and supervisord starts nginx and dispatchers.
+      test: ["CMD-SHELL", "/app/docker-healthcheck.sh"]
+      interval: 30s
+      timeout: 15s
+      retries: 5
+      start_period: 60s
+
+volumes:
+  overpass_db:
+
+networks:
+  default:
+    driver: bridge
+    driver_opts:
+      com.docker.network.driver.mtu: "${DOCKER_NETWORK_MTU:-1500}"
